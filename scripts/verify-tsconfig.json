@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "outDir": "../.verify-out",
+    "rootDir": "..",
+    "types": []
+  },
+  "include": [
+    "../src/types.ts",
+    "../src/utils/trussSolver.ts",
+    "../src/utils/presets.ts",
+    "verify-solver.ts"
+  ]
+}

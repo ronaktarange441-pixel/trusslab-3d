@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    font-family: "Segoe UI", ui-sans-serif, system-ui, -apple-system, "Roboto",
+      "Helvetica Neue", Arial, sans-serif;
+    @apply bg-white text-slate-800 antialiased;
+    overflow: hidden;
+  }
+}
+
+/* CAD drafting sliders */
+input[type="range"] {
+  accent-color: #0284c7;
+  cursor: pointer;
+}
+
+/* Thin CAD scrollbars (right-hand calculation sheet) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 #f1f5f9;
+}
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+*::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+*::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border: 2px solid #f1f5f9;
+  border-radius: 4px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}

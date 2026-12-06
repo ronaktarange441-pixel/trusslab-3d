@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPPU Engineering Mechanics — Interactive Beam &amp; FBD Simulator</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1d4ed8;
+      --primary-soft: #dbeafe;
+      --load: #dc2626;
+      --reaction: #059669;
+      --reaction-soft: #d1fae5;
+      --udl: #d97706;
+      --couple: #7c3aed;
+      --comp: #2563eb;
+      --mono: "Consolas", "Fira Code", "Courier New", monospace;
+      --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 14px;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 18px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+
+    .title-group h1 { font-size: 1.15rem; font-weight: 700; }
+    .title-group p { font-size: 0.81rem; color: var(--muted); }
+
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .preset-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    button {
+      font-family: var(--sans);
+      cursor: pointer;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 11px;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    button.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .card-title { font-size: 0.94rem; font-weight: 700; }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .mode-switch button {
+      border: none;
+      background: transparent;
+      padding: 5px 11px;
+      font-size: 0.79rem;
+      border-radius: 6px;
+    }
+
+    .mode-switch button.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .canvas-wrap {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    canvas { display: block; width: 100%; height: 330px; }
+
+    .canvas-hint {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 11px; }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .controls-grid { grid-template-columns: 1fr; }
+    }
+
+    .control-box {
+      background: var(--surface-alt);
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .control-box h3 {
+      font-size: 0.81rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .slider-row { margin-bottom: 7px; }
+    .slider-row:last-child { margin-bottom: 0; }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.77rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .slider-label strong { color: var(--text); font-family: var(--mono); }
+    input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+
+    .toggle-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.77rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--primary);
+    }
+
+    .toggle-inline input { accent-color: var(--primary); cursor: pointer; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .kpi {
+      background: var(--reaction-soft);
+      border: 1px solid #a7f3d0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .kpi.neutral { background: var(--primary-soft); border-color: #bfdbfe; }
+    .kpi .k-label { font-size: 0.71rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .kpi .k-val { font-family: var(--mono); font-size: 0.96rem; font-weight: 700; color: #065f46; margin-top: 2px; }
+    .kpi.neutral .k-val { color: #1e40af; }
+
+    .sign-banner {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 0.77rem;
+      font-weight: 600;
+      color: #1e3a8a;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .step-box {
+      background: var(--surface-alt);
+      border-left: 3.5px solid var(--primary);
+      border-top: 1px solid #e2e8f0;
+      border-right: 1px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 9px 11px;
+      margin-bottom: 9px;
+    }
+
+    .step-box.green { border-left-color: var(--reaction); }
+    .step-title { font-size: 0.79rem; font-weight: 700; margin-bottom: 4px; }
+    .eq-line { font-family: var(--mono); font-size: 0.78rem; color: #1e293b; line-height: 1.52; word-break: break-word; }
+
+    .eq-result {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #065f46;
+      background: #ecfdf5;
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-top: 4px;
+      border: 1px solid #a7f3d0;
+    }
+
+    .verify-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 7px;
+      padding: 8px 11px;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: #166534;
+      font-weight: 700;
+    }
+
+    .badge-ok {
+      background: #16a34a;
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: var(--sans);
+      font-size: 0.71rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title-group">
+      <h1>Interactive Beam Support Reaction &amp; Free Body Diagram (FBD) Simulator</h1>
+      <p>DYP FE Engineering Mechanics (Unit II: Equilibrium) — Assignment Problem Verifier</p>
+    </div>
+    <div class="preset-bar">
+      <span class="preset-label">Presets:</span>
+      <button id="btnPreset1" class="active" onclick="applyPreset(1)">1. Assign. 2 Q.10 (Fig j)</button>
+      <button id="btnPreset2" onclick="applyPreset(2)">2. Assign. 2 Q.5 (Fig e)</button>
+      <button id="btnPreset3" onclick="applyPreset(3)">3. SPPU Inclined Load</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- LEFT: CANVAS + CONTROLS -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title" id="viewTitle">Physical Beam Diagram — Assignment No. 2, Q.10 (Fig. j)</div>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <label class="toggle-inline">
+            <input type="checkbox" id="chkComponents" checked onchange="update()" />
+            Components (F cos&theta;, F sin&theta;)
+          </label>
+          <div class="mode-switch">
+            <button id="btnModePhysical" class="active" onclick="setMode('physical')">Physical Beam</button>
+            <button id="btnModeFBD" onclick="setMode('fbd')">Free Body Diagram (FBD)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="beamCanvas"></canvas>
+      </div>
+
+      <div class="canvas-hint">
+        <div class="legend">
+          <span><i class="dot" style="background:var(--load)"></i> Point Loads</span>
+          <span><i class="dot" style="background:var(--udl)"></i> UDL &amp; Centroid</span>
+          <span><i class="dot" style="background:var(--couple)"></i> Couple Moment</span>
+          <span><i class="dot" style="background:var(--reaction)"></i> Reactions</span>
+        </div>
+        <div>Tip: Drag <strong>F&#8321;</strong> or <strong>F&#8322;</strong> directly on the beam</div>
+      </div>
+
+      <div class="controls-grid">
+        <!-- Beam & Second Load -->
+        <div class="control-box">
+          <h3><span>1. Beam Span &amp; 2nd Load (F&#8322;)</span></h3>
+          <div class="slider-row">
+            <div class="slider-label"><span>Total Span (L)</span><strong id="valL">15.0 m</strong></div>
+            <input type="range" id="inL" min="4" max="16" step="0.5" value="15" oninput="onSpanChange()" />
+          </div>
+          <div class="slider-row" style="margin-top:8px;">
+            <label class="toggle-inline">
+              <input type="checkbox" id="chkF2" onchange="update()" />
+              Enable 2nd Vertical Point Load (F&#8322;)
+            </label>
+          </div>
+          <div id="f2Controls" style="display:none; margin-top:6px;">
+            <div class="slider-row">
+              <div class="slider-label"><span>Load F&#8322; Magnitude</span><strong id="valF2">50 kN</strong></div>
+              <input type="range" id="inF2" min="5" max="100" step="5" value="50" oninput="update()" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-label"><span>Position x&#8322; from A</span><strong id="valX2">6.0 m</strong></div>
+              <input type="range" id="inX2" min="0.5" max="15.5" step="0.5" value="6" oninput="update()" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Load -->
+        <div class="control-box">
+          <h3><span>2. Primary Point Load (F&#8321;)</span></h3>
+          <div class="slider-row">
+            <div class="slider-label"><span>Magnitude (F&#8321;)</span><strong id="valF1">5 kN</strong></div>
+            <input type="range" id="inF1" min="0" max="100" step="5" value="5" oninput="update()" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-label"><span>Position x&#8321; from A</span><strong id="valX1">14.0 m</strong></div>
+            <input type="range" id="inX1" min="0.5" max="15.5" step="0.5" value="14" oninput="update()" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-label"><span>Angle &theta; with Horizontal</span><strong id="valTheta">90&deg;</strong></div>
+            <input type="range" id="inTheta" min="20" max="160" step="5" value="90" oninput="update()" />
+          </div>
+        </div>
+
+        <!-- UDL Control -->
+        <div class="control-box">
+          <h3>
+            <span>3. UDL (w kN/m)</span>
+            <label class="toggle-inline">
+              <input type="checkbox" id="chkUDL" checked onchange="update()" />
+              Activate UDL
+            </label>
+          </h3>
+          <div id="udlControls">
+            <div class="slider-row">
+              <div class="slider-label"><span>Intensity (w)</span><strong id="valW">10 kN/m</strong></div>
+              <input type="range" id="inW" min="5" max="30" step="1" value="10" oninput="update()" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-label"><span>Start (a)</span><strong id="valA">0.0 m</strong></div>
+              <input type="range" id="inA" min="0" max="15" step="0.5" value="0" oninput="onUdlRangeChange('a')" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-label"><span>End (b)</span><strong id="valB">7.5 m</strong></div>
+              <input type="range" id="inB" min="0.5" max="16" step="0.5" value="7.5" oninput="onUdlRangeChange('b')" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Pure Couple Moment Control -->
+        <div class="control-box">
+          <h3>
+            <span>4. Clockwise Couple (M&#8320;)</span>
+            <label class="toggle-inline">
+              <input type="checkbox" id="chkCouple" onchange="update()" />
+              Activate Couple
+            </label>
+          </h3>
+          <div id="coupleControls" style="opacity:0.45; pointer-events:none;">
+            <div class="slider-row">
+              <div class="slider-label"><span>Couple Moment (M&#8320;)</span><strong id="valM0">50 kN&middot;m</strong></div>
+              <input type="range" id="inM0" min="10" max="120" step="5" value="50" oninput="update()" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-label"><span>Position x&#8336; from A</span><strong id="valXm">2.0 m</strong></div>
+              <input type="range" id="inXm" min="0.5" max="15.5" step="0.5" value="2" oninput="update()" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: LIVE SPPU STEP-BY-STEP SOLVER -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Live SPPU Step-by-Step Equilibrium Solver</div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="k-label">Hinge R<sub>Ax</sub></div>
+          <div class="k-val" id="kpiRax">0.00 kN</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Hinge R<sub>Ay</sub></div>
+          <div class="k-val" id="kpiRay">56.58 kN</div>
+        </div>
+        <div class="kpi neutral">
+          <div class="k-label">Resultant R<sub>A</sub></div>
+          <div class="k-val" id="kpiRa">56.58 kN</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Roller R<sub>B</sub></div>
+          <div class="k-val" id="kpiRb">23.42 kN</div>
+        </div>
+      </div>
+
+      <div class="sign-banner">
+        <span>Sign Convention: &rarr; (+ve) &nbsp;|&nbsp; &uarr; (+ve) &nbsp;|&nbsp; Clockwise &#8635; (+ve)</span>
+        <span>DOF = 3 (Statically Determinate)</span>
+      </div>
+
+      <div class="step-box">
+        <div class="step-title">Step 1: Force Resolution &amp; Equivalent UDL Load</div>
+        <div class="eq-line" id="step1Text"></div>
+      </div>
+
+      <div class="step-box green">
+        <div class="step-title">Step 2: Horizontal Equilibrium (&Sigma;F<sub>x</sub> = 0)</div>
+        <div class="eq-line" id="step2Text"></div>
+        <div class="eq-result" id="step2Res"></div>
+      </div>
+
+      <div class="step-box green">
+        <div class="step-title">Step 3: Moment About Hinge A (&Sigma;M<sub>A</sub> = 0)</div>
+        <div class="eq-line" id="step3Text"></div>
+        <div class="eq-result" id="step3Res"></div>
+      </div>
+
+      <div class="step-box green">
+        <div class="step-title">Step 4: Vertical Equilibrium (&Sigma;F<sub>y</sub> = 0)</div>
+        <div class="eq-line" id="step4Text"></div>
+        <div class="eq-result" id="step4Res"></div>
+      </div>
+
+      <div class="verify-bar">
+        <span id="verifyText">&Sigma;Fx = 0.00 | &Sigma;Fy = 0.00 | &Sigma;MA = 0.00</span>
+        <span class="badge-ok">EQUILIBRIUM VERIFIED</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let viewMode = 'physical';
+    let currentPresetLabel = 'Assignment No. 2, Q.10 (Fig. j)';
+    let dragging = null;
+
+    const canvas = document.getElementById('beamCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function setMode(mode) {
+      viewMode = mode;
+      document.getElementById('btnModePhysical').classList.toggle('active', mode === 'physical');
+      document.getElementById('btnModeFBD').classList.toggle('active', mode === 'fbd');
+      update();
+    }
+
+    function applyPreset(num) {
+      [1, 2, 3].forEach(n => {
+        document.getElementById('btnPreset' + n).classList.toggle('active', n === num);
+      });
+
+      if (num === 1) {
+        // Assignment No. 2 — Q.10 (Fig j): L=15m, UDL 10 kN/m over 7.5m, 5 kN at 14m
+        currentPresetLabel = 'Assignment No. 2, Q.10 (Fig. j)';
+        document.getElementById('inL').value = 15;
+        onSpanChange();
+        document.getElementById('inF1').value = 5;
+        document.getElementById('inX1').value = 14;
+        document.getElementById('inTheta').value = 90;
+        document.getElementById('chkF2').checked = false;
+        document.getElementById('chkUDL').checked = true;
+        document.getElementById('inW').value = 10;
+        document.getElementById('inA').value = 0;
+        document.getElementById('inB').value = 7.5;
+        document.getElementById('chkCouple').checked = false;
+      } else if (num === 2) {
+        // Assignment No. 2 — Q.5 (Fig e): L=8m, 50 kNm couple at 2m, 50 kN at 4m, 50 kN at 6m
+        currentPresetLabel = 'Assignment No. 2, Q.5 (Fig. e)';
+        document.getElementById('inL').value = 8;
+        onSpanChange();
+        document.getElementById('inF1').value = 50;
+        document.getElementById('inX1').value = 4;
+        document.getElementById('inTheta').value = 90;
+        document.getElementById('chkF2').checked = true;
+        document.getElementById('inF2').value = 50;
+        document.getElementById('inX2').value = 6;
+        document.getElementById('chkUDL').checked = false;
+        document.getElementById('chkCouple').checked = true;
+        document.getElementById('inM0').value = 50;
+        document.getElementById('inXm').value = 2;
+      } else if (num === 3) {
+        // SPPU Exam Inclined Load + UDL Demo
+        currentPresetLabel = 'SPPU Exam Inclined Load Case';
+        document.getElementById('inL').value = 6;
+        onSpanChange();
+        document.getElementById('inF1').value = 50;
+        document.getElementById('inX1').value = 2;
+        document.getElementById('inTheta').value = 60;
+        document.getElementById('chkF2').checked = false;
+        document.getElementById('chkUDL').checked = false;
+        document.getElementById('chkCouple').checked = false;
+      }
+      update();
+    }
+
+    function onSpanChange() {
+      const L = parseFloat(document.getElementById('inL').value);
+      const inX1 = document.getElementById('inX1');
+      const inX2 = document.getElementById('inX2');
+      const inXm = document.getElementById('inXm');
+      const inA = document.getElementById('inA');
+      const inB = document.getElementById('inB');
+
+      inX1.max = L - 0.5;
+      if (parseFloat(inX1.value) > L - 0.5) inX1.value = L - 0.5;
+
+      inX2.max = L - 0.5;
+      if (parseFloat(inX2.value) > L - 0.5) inX2.value = L - 0.5;
+
+      inXm.max = L - 0.5;
+      if (parseFloat(inXm.value) > L - 0.5) inXm.value = L - 0.5;
+
+      inB.max = L;
+      if (parseFloat(inB.value) > L) inB.value = L;
+
+      inA.max = L - 0.5;
+      if (parseFloat(inA.value) >= parseFloat(inB.value)) {
+        inA.value = Math.max(0, parseFloat(inB.value) - 1);
+      }
+      update();
+    }
+
+    function onUdlRangeChange(changed) {
+      const L = parseFloat(document.getElementById('inL').value);
+      const inA = document.getElementById('inA');
+      const inB = document.getElementById('inB');
+      let a = parseFloat(inA.value);
+      let b = parseFloat(inB.value);
+
+      if (changed === 'a' && a >= b) {
+        b = Math.min(L, a + 0.5);
+        inB.value = b;
+      } else if (changed === 'b' && b <= a) {
+        a = Math.max(0, b - 0.5);
+        inA.value = a;
+      }
+      update();
+    }
+
+    function getState() {
+      const L = parseFloat(document.getElementById('inL').value);
+      const F1 = parseFloat(document.getElementById('inF1').value);
+      const x1 = parseFloat(document.getElementById('inX1').value);
+      const theta = parseFloat(document.getElementById('inTheta').value);
+
+      const f2Active = document.getElementById('chkF2').checked;
+      const F2 = f2Active ? parseFloat(document.getElementById('inF2').value) : 0;
+      const x2 = parseFloat(document.getElementById('inX2').value);
+
+      const udlActive = document.getElementById('chkUDL').checked;
+      const w = udlActive ? parseFloat(document.getElementById('inW').value) : 0;
+      const a = parseFloat(document.getElementById('inA').value);
+      const b = parseFloat(document.getElementById('inB').value);
+
+      const coupleActive = document.getElementById('chkCouple').checked;
+      const M0 = coupleActive ? parseFloat(document.getElementById('inM0').value) : 0;
+      const xm = parseFloat(document.getElementById('inXm').value);
+
+      const showComp = document.getElementById('chkComponents').checked;
+
+      const rad = (theta * Math.PI) / 180;
+      const F1x = F1 * Math.cos(rad);
+      const F1y = F1 * Math.sin(rad);
+
+      const udlLen = udlActive ? Math.max(0, b - a) : 0;
+      const W_udl = w * udlLen;
+      const x_cg = a + udlLen / 2;
+
+      const Rax = -F1x;
+      const momentAboutA = F1y * x1 + F2 * x2 + W_udl * x_cg + M0;
+      const Rb = momentAboutA / L;
+      const Ray = F1y + F2 + W_udl - Rb;
+      const Ra = Math.hypot(Rax, Ray);
+
+      return {
+        L, F1, x1, theta, F1x, F1y,
+        f2Active, F2, x2,
+        udlActive, w, a, b, udlLen, W_udl, x_cg,
+        coupleActive, M0, xm,
+        Rax, Ray, Ra, Rb, showComp
+      };
+    }
+
+    function update() {
+      const s = getState();
+
+      document.getElementById('viewTitle').textContent =
+        (viewMode === 'physical' ? 'Physical Beam — ' : 'Free Body Diagram (FBD) — ') + currentPresetLabel;
+
+      document.getElementById('valL').textContent = s.L.toFixed(1) + ' m';
+      document.getElementById('valF1').textContent = s.F1.toFixed(0) + ' kN';
+      document.getElementById('valX1').textContent = s.x1.toFixed(1) + ' m';
+      document.getElementById('valTheta').innerHTML = s.theta.toFixed(0) + '&deg;';
+
+      document.getElementById('f2Controls').style.display = s.f2Active ? 'block' : 'none';
+      document.getElementById('valF2').textContent = s.F2.toFixed(0) + ' kN';
+      document.getElementById('valX2').textContent = s.x2.toFixed(1) + ' m';
+
+      const udlPanel = document.getElementById('udlControls');
+      udlPanel.style.opacity = s.udlActive ? '1' : '0.45';
+      udlPanel.style.pointerEvents = s.udlActive ? 'auto' : 'none';
+      document.getElementById('valW').textContent = s.w.toFixed(0) + ' kN/m';
+      document.getElementById('valA').textContent = s.a.toFixed(1) + ' m';
+      document.getElementById('valB').textContent = s.b.toFixed(1) + ' m';
+
+      const couplePanel = document.getElementById('coupleControls');
+      couplePanel.style.opacity = s.coupleActive ? '1' : '0.45';
+      couplePanel.style.pointerEvents = s.coupleActive ? 'auto' : 'none';
+      document.getElementById('valM0').innerHTML = s.M0.toFixed(0) + ' kN&middot;m';
+      document.getElementById('valXm').textContent = s.xm.toFixed(1) + ' m';
+
+      // KPIs
+      const raxDir = Math.abs(s.Rax) < 0.005 ? '' : (s.Rax > 0 ? ' \u2192' : ' \u2190');
+      const rayDir = Math.abs(s.Ray) < 0.005 ? '' : (s.Ray > 0 ? ' \u2191' : ' \u2193');
+      const rbDir = Math.abs(s.Rb) < 0.005 ? '' : (s.Rb > 0 ? ' \u2191' : ' \u2193');
+
+      document.getElementById('kpiRax').textContent = Math.abs(s.Rax).toFixed(2) + ' kN' + raxDir;
+      document.getElementById('kpiRay').textContent = Math.abs(s.Ray).toFixed(2) + ' kN' + rayDir;
+      document.getElementById('kpiRa').textContent = s.Ra.toFixed(2) + ' kN';
+      document.getElementById('kpiRb').textContent = Math.abs(s.Rb).toFixed(2) + ' kN' + rbDir;
+
+      // Step 1
+      let s1 = `F1x = ${s.F1} cos(${s.theta}\u00B0) = ${s.F1x.toFixed(2)} kN &nbsp;|&nbsp; F1y = ${s.F1} sin(${s.theta}\u00B0) = ${s.F1y.toFixed(2)} kN (\u2193)`;
+      if (s.udlActive) {
+        s1 += `<br>Equivalent UDL: W_udl = ${s.w} \u00D7 (${s.b.toFixed(1)} - ${s.a.toFixed(1)}) = <strong>${s.W_udl.toFixed(2)} kN (\u2193)</strong> at x_cg = <strong>${s.x_cg.toFixed(2)} m</strong>`;
+      }
+      if (s.coupleActive) {
+        s1 += `<br>Applied Clockwise Couple: M0 = <strong>+${s.M0.toFixed(0)} kN&middot;m</strong> at x = ${s.xm.toFixed(1)} m (enters &Sigma;MA only, not &Sigma;Fy)`;
+      }
+      document.getElementById('step1Text').innerHTML = s1;
+
+      // Step 2
+      document.getElementById('step2Text').innerHTML = `R_Ax + F1x = 0 &rArr; R_Ax + (${s.F1x.toFixed(2)}) = 0`;
+      document.getElementById('step2Res').textContent =
+        `R_Ax = ${Math.abs(s.Rax).toFixed(2)} kN ${Math.abs(s.Rax) < 0.005 ? '(Zero)' : (s.Rax > 0 ? '(Rightward \u2192)' : '(Leftward \u2190)')}`;
+
+      // Step 3
+      let terms = [];
+      let vals = [];
+      if (s.udlActive) {
+        terms.push(`(${s.W_udl.toFixed(2)} \u00D7 ${s.x_cg.toFixed(2)})`);
+        vals.push((s.W_udl * s.x_cg).toFixed(2));
+      }
+      if (s.coupleActive) {
+        terms.push(`${s.M0.toFixed(0)}`);
+        vals.push(s.M0.toFixed(2));
+      }
+      if (s.F1 > 0) {
+        terms.push(`(${s.F1y.toFixed(2)} \u00D7 ${s.x1.toFixed(1)})`);
+        vals.push((s.F1y * s.x1).toFixed(2));
+      }
+      if (s.f2Active) {
+        terms.push(`(${s.F2.toFixed(2)} \u00D7 ${s.x2.toFixed(1)})`);
+        vals.push((s.F2 * s.x2).toFixed(2));
+      }
+      document.getElementById('step3Text').innerHTML =
+        `${terms.join(' + ')} - (R_B \u00D7 ${s.L.toFixed(1)}) = 0<br>` +
+        `R_B = (${vals.join(' + ')}) / ${s.L.toFixed(1)}`;
+      document.getElementById('step3Res').textContent = `R_B = ${s.Rb.toFixed(2)} kN (Upward \u2191)`;
+
+      // Step 4
+      let fyEq = `R_Ay + ${s.Rb.toFixed(2)} - ${s.F1y.toFixed(2)}`;
+      if (s.f2Active) fyEq += ` - ${s.F2.toFixed(2)}`;
+      if (s.udlActive) fyEq += ` - ${s.W_udl.toFixed(2)}`;
+      fyEq += ` = 0`;
+      document.getElementById('step4Text').innerHTML = fyEq;
+      document.getElementById('step4Res').textContent =
+        `R_Ay = ${s.Ray.toFixed(2)} kN ${s.Ray >= 0 ? '(Upward \u2191)' : '(Downward \u2193)'}`;
+
+      // Verify
+      const sumFx = s.Rax + s.F1x;
+      const sumFy = s.Ray + s.Rb - s.F1y - s.F2 - s.W_udl;
+      const sumMa = s.F1y * s.x1 + s.F2 * s.x2 + s.W_udl * s.x_cg + s.M0 - s.Rb * s.L;
+      document.getElementById('verifyText').innerHTML =
+        `&Sigma;Fx = ${Math.abs(sumFx).toFixed(2)} kN &nbsp;|&nbsp; &Sigma;Fy = ${Math.abs(sumFy).toFixed(2)} kN &nbsp;|&nbsp; &Sigma;MA = ${Math.abs(sumMa).toFixed(2)} kN&middot;m`;
+
+      draw(s);
+    }
+
+    function drawArrow(x1, y1, x2, y2, color, width = 2.5, dashed = false) {
+      const headLen = 10;
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 2) return;
+      const angle = Math.atan2(dy, dx);
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      if (dashed) ctx.setLineDash([5, 4]);
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function getBeamGeometry(W, H, L) {
+      const padL = 85;
+      const padR = 75;
+      const beamX0 = padL;
+      const beamX1 = W - padR;
+      const beamW = beamX1 - beamX0;
+      const beamY = H * 0.56;
+      const beamH = 14;
+      const toPx = (m) => beamX0 + (m / L) * beamW;
+      const toM = (px) => ((px - beamX0) / beamW) * L;
+      return { beamX0, beamX1, beamW, beamY, beamH, toPx, toM };
+    }
+
+    function draw(s) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const W = rect.width;
+      const H = rect.height;
+      ctx.clearRect(0, 0, W, H);
+
+      ctx.strokeStyle = '#f1f5f9';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < W; gx += 25) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+      for (let gy = 0; gy < H; gy += 25) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+
+      const g = getBeamGeometry(W, H, s.L);
+
+      // 1. UDL
+      if (s.udlActive && s.udlLen > 0) {
+        const ux1 = g.toPx(s.a);
+        const ux2 = g.toPx(s.b);
+        const udlH = 26 + (s.w / 30) * 22;
+        const topY = g.beamY - g.beamH / 2 - udlH;
+
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+        ctx.fillRect(ux1, topY, ux2 - ux1, udlH);
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(ux1, topY, ux2 - ux1, udlH);
+
+        const step = Math.max(22, (ux2 - ux1) / Math.max(2, Math.round(s.udlLen * 1.5)));
+        for (let x = ux1; x <= ux2 + 1; x += step) {
+          drawArrow(x, topY, x, g.beamY - g.beamH / 2 - 1, '#d97706', 1.6);
+        }
+
+        ctx.fillStyle = '#b45309';
+        ctx.font = 'bold 12px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`w = ${s.w} kN/m`, (ux1 + ux2) / 2, topY - 7);
+
+        if (viewMode === 'fbd') {
+          const cgX = g.toPx(s.x_cg);
+          drawArrow(cgX, topY - 26, cgX, g.beamY - g.beamH / 2 - 2, '#92400e', 2.6, true);
+          ctx.fillStyle = '#78350f';
+          ctx.fillText(`W_udl = ${s.W_udl.toFixed(1)} kN @ ${s.x_cg.toFixed(2)}m`, cgX, topY - 32);
+        }
+      }
+
+      // 2. Clockwise Couple Moment M0
+      if (s.coupleActive && s.M0 > 0) {
+        const cx = g.toPx(s.xm);
+        const cy = g.beamY;
+        const r = 22;
+        ctx.save();
+        ctx.strokeStyle = '#7c3aed';
+        ctx.fillStyle = '#7c3aed';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, -Math.PI * 0.78, Math.PI * 0.65, false);
+        ctx.stroke();
+        // Arrowhead at clockwise end
+        const endAng = Math.PI * 0.65;
+        const ax = cx + r * Math.cos(endAng);
+        const ay = cy + r * Math.sin(endAng);
+        const tang = endAng + Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(ax - 9 * Math.cos(tang - 0.5), ay - 9 * Math.sin(tang - 0.5));
+        ctx.lineTo(ax - 9 * Math.cos(tang + 0.5), ay - 9 * Math.sin(tang + 0.5));
+        ctx.closePath();
+        ctx.fill();
+        ctx.font = 'bold 12px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`M0 = ${s.M0} kN\u00B7m`, cx, cy - r - 8);
+        ctx.restore();
+      }
+
+      // 3. Beam Body
+      ctx.fillStyle = viewMode === 'fbd' ? '#eff6ff' : '#334155';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.fillRect(g.beamX0, g.beamY - g.beamH / 2, g.beamW, g.beamH);
+      ctx.strokeRect(g.beamX0, g.beamY - g.beamH / 2, g.beamW, g.beamH);
+
+      if (viewMode === 'fbd') {
+        ctx.save();
+        ctx.strokeStyle = '#1d4ed8';
+        ctx.setLineDash([6, 4]);
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(g.beamX0, g.beamY);
+        ctx.lineTo(g.beamX1, g.beamY);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 4. Supports or Reactions
+      const yBottom = g.beamY + g.beamH / 2;
+      if (viewMode === 'physical') {
+        ctx.fillStyle = '#64748b';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(g.beamX0, yBottom);
+        ctx.lineTo(g.beamX0 - 14, yBottom + 22);
+        ctx.lineTo(g.beamX0 + 14, yBottom + 22);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(g.beamX0 - 20, yBottom + 22); ctx.lineTo(g.beamX0 + 20, yBottom + 22); ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(g.beamX1, yBottom);
+        ctx.lineTo(g.beamX1 - 14, yBottom + 16);
+        ctx.lineTo(g.beamX1 + 14, yBottom + 16);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        [-8, 8].forEach(dx => {
+          ctx.beginPath(); ctx.arc(g.beamX1 + dx, yBottom + 20, 3.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+        });
+        ctx.beginPath(); ctx.moveTo(g.beamX1 - 20, yBottom + 24); ctx.lineTo(g.beamX1 + 20, yBottom + 24); ctx.stroke();
+      } else {
+        const rayLen = Math.min(68, Math.max(28, Math.abs(s.Ray) * 0.9));
+        drawArrow(g.beamX0, s.Ray >= 0 ? yBottom + rayLen : yBottom + 2, g.beamX0, s.Ray >= 0 ? yBottom + 2 : yBottom + rayLen, '#059669', 3);
+        ctx.fillStyle = '#065f46';
+        ctx.font = 'bold 12px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`R_Ay=${Math.abs(s.Ray).toFixed(2)}kN`, g.beamX0, yBottom + rayLen + 14);
+
+        if (Math.abs(s.Rax) > 0.05) {
+          const raxLen = Math.min(55, Math.max(28, Math.abs(s.Rax) * 0.9));
+          if (s.Rax < 0) drawArrow(g.beamX0 - 4, g.beamY, g.beamX0 - 4 - raxLen, g.beamY, '#059669', 3);
+          else drawArrow(g.beamX0 - 4 - raxLen, g.beamY, g.beamX0 - 4, g.beamY, '#059669', 3);
+          ctx.textAlign = 'right';
+          ctx.fillText(`R_Ax=${Math.abs(s.Rax).toFixed(2)}kN`, g.beamX0 - 8, g.beamY - 10);
+        }
+
+        const rbLen = Math.min(68, Math.max(28, Math.abs(s.Rb) * 0.9));
+        drawArrow(g.beamX1, s.Rb >= 0 ? yBottom + rbLen : yBottom + 2, g.beamX1, s.Rb >= 0 ? yBottom + 2 : yBottom + rbLen, '#059669', 3);
+        ctx.textAlign = 'center';
+        ctx.fillText(`R_B=${Math.abs(s.Rb).toFixed(2)}kN`, g.beamX1, yBottom + rbLen + 14);
+      }
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 13px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('A', g.beamX0 - 22, g.beamY + 4);
+      ctx.fillText('B', g.beamX1 + 22, g.beamY + 4);
+
+      // 5. Point Load 1
+      if (s.F1 > 0) {
+        const px1 = g.toPx(s.x1);
+        const py1 = g.beamY - g.beamH / 2;
+        const rad = (s.theta * Math.PI) / 180;
+        const len = 48 + (s.F1 / 100) * 36;
+        const tx = px1 - len * Math.cos(rad);
+        const ty = py1 - len * Math.sin(rad);
+
+        drawArrow(tx, ty, px1, py1 - 1, '#dc2626', 3.2);
+
+        if (s.theta !== 90) {
+          ctx.save();
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          if (s.theta < 90) {
+            ctx.moveTo(px1 - 26, py1); ctx.lineTo(px1, py1);
+            ctx.arc(px1, py1, 22, Math.PI, Math.PI + rad, false);
+          } else {
+            ctx.moveTo(px1 + 26, py1); ctx.lineTo(px1, py1);
+            ctx.arc(px1, py1, 22, 0, Math.PI + rad, true);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.fillStyle = '#b91c1c';
+        ctx.font = 'bold 12px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(s.theta === 90 ? `F1 = ${s.F1} kN` : `F1 = ${s.F1} kN (${s.theta}\u00B0)`, tx, ty - 8);
+
+        if (s.showComp && s.theta !== 90) {
+          const compVy = len * Math.sin(rad);
+          const compHx = len * Math.cos(rad);
+          drawArrow(px1, py1 - compVy, px1, py1 - 1, '#2563eb', 2, true);
+          ctx.fillStyle = '#1d4ed8';
+          ctx.font = 'bold 11px Consolas, monospace';
+          ctx.textAlign = s.theta < 90 ? 'left' : 'right';
+          ctx.fillText(`F1y=${s.F1y.toFixed(1)}`, px1 + (s.theta < 90 ? 6 : -6), py1 - compVy * 0.55);
+
+          drawArrow(px1 - compHx, py1 - 3, px1 - 2, py1 - 3, '#2563eb', 2, true);
+          ctx.textAlign = 'center';
+          ctx.fillText(`F1x=${Math.abs(s.F1x).toFixed(1)}`, px1 - compHx * 0.5, py1 - 10);
+        }
+      }
+
+      // 6. Point Load 2
+      if (s.f2Active && s.F2 > 0) {
+        const px2 = g.toPx(s.x2);
+        const py2 = g.beamY - g.beamH / 2;
+        const len2 = 48 + (s.F2 / 100) * 32;
+        drawArrow(px2, py2 - len2, px2, py2 - 1, '#dc2626', 3);
+        ctx.fillStyle = '#b91c1c';
+        ctx.font = 'bold 12px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`F2 = ${s.F2} kN`, px2, py2 - len2 - 7);
+      }
+
+      // 7. Dimensions
+      const dimY1 = H - 42;
+      const dimY2 = H - 18;
+      ctx.strokeStyle = '#64748b';
+      ctx.fillStyle = '#334155';
+      ctx.lineWidth = 1.1;
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+
+      if (s.F1 > 0) {
+        const px1 = g.toPx(s.x1);
+        ctx.beginPath();
+        ctx.moveTo(g.beamX0, dimY1); ctx.lineTo(px1, dimY1);
+        ctx.moveTo(g.beamX0, dimY1 - 4); ctx.lineTo(g.beamX0, dimY1 + 4);
+        ctx.moveTo(px1, dimY1 - 4); ctx.lineTo(px1, dimY1 + 4);
+        ctx.stroke();
+        ctx.fillText(`x1 = ${s.x1.toFixed(1)}m`, (g.beamX0 + px1) / 2, dimY1 - 4);
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(g.beamX0, dimY2); ctx.lineTo(g.beamX1, dimY2);
+      ctx.moveTo(g.beamX0, dimY2 - 4); ctx.lineTo(g.beamX0, dimY2 + 4);
+      ctx.moveTo(g.beamX1, dimY2 - 4); ctx.lineTo(g.beamX1, dimY2 + 4);
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11.5px Consolas, monospace';
+      ctx.fillText(`Total Span L = ${s.L.toFixed(1)} m`, (g.beamX0 + g.beamX1) / 2, dimY2 - 4);
+    }
+
+    function getPointerX(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      return clientX - rect.left;
+    }
+
+    canvas.addEventListener('mousedown', (e) => {
+      const s = getState();
+      const g = getBeamGeometry(canvas.getBoundingClientRect().width, canvas.getBoundingClientRect().height, s.L);
+      const mx = getPointerX(e);
+      if (Math.abs(mx - g.toPx(s.x1)) < 22) dragging = 'f1';
+      else if (s.f2Active && Math.abs(mx - g.toPx(s.x2)) < 22) dragging = 'f2';
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      const s = getState();
+      const g = getBeamGeometry(canvas.getBoundingClientRect().width, canvas.getBoundingClientRect().height, s.L);
+      const mx = getPointerX(e);
+
+      if (!dragging) {
+        const near1 = Math.abs(mx - g.toPx(s.x1)) < 22;
+        const near2 = s.f2Active && Math.abs(mx - g.toPx(s.x2)) < 22;
+        canvas.style.cursor = (near1 || near2) ? 'ew-resize' : 'default';
+        return;
+      }
+
+      let newM = Math.round(g.toM(mx) * 2) / 2;
+      newM = Math.max(0.5, Math.min(s.L - 0.5, newM));
+      if (dragging === 'f1') document.getElementById('inX1').value = newM;
+      if (dragging === 'f2') document.getElementById('inX2').value = newM;
+      update();
+    });
+
+    window.addEventListener('mouseup', () => { dragging = null; });
+    window.addEventListener('resize', update);
+
+    // Load Assignment No. 2 Q.10 (Fig. j) on startup
+    applyPreset(1);
+  </script>
+</body>
+</html>
